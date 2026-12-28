@@ -69,10 +69,10 @@ header{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline}header p{co
 <div><h3>Teams</h3><p>Partner sitzen sich gegenüber: Blau und Hellblau gegen Rot und Rosa. Gezogen wird reihum im Uhrzeigersinn. Partner können sich nicht schlagen, stehen sich aber im Weg.</p></div>
 <div><h3>Mauern</h3><p>Jeder Bauer hat ein Hindernis vor sich, in der Mitte ist es ein Block aus vier Mauern. Turm und Dame reißen eine Mauer ein, indem sie auf ihr Feld ziehen. Das kostet den Zug. Springer springen darüber. Für alle anderen und für jede Superkraft ist dort Schluss.</p></div>
 <div><h3>Sieg</h3><p>Das erste Matt entscheidet für das ganze Team. Matt ist erst, wer selbst am Zug ist und keinen Ausweg hat. Vorher kann der Partner noch helfen.</p></div>
-<div><h3>Bauern</h3><p>Nach acht Feldern nach vorn wird der Bauer zur Dame. Rochade und En passant gibt es nicht. Wer gar nicht ziehen kann, setzt aus.</p></div>
+<div><h3>Bauern</h3><p>Nach acht Feldern nach vorn wird der Bauer zur Dame und legt einen Umhang ab. Rochade und En passant gibt es nicht. Wer gar nicht ziehen kann, setzt aus.</p></div>
 <div><h3>Superkräfte freischalten</h3><p>Jeder Spieler sammelt für sich. Schlägt ein Turm, bekommt er Kraft 1. Der nächste Treffer eines Turms bringt Kraft 2, ab dem dritten gibt es Kraft 3. So zählt jede Figurenart einzeln.</p></div>
 <div><h3>Superkräfte einsetzen</h3><p>Den Umhang trägt die Figur, die geschlagen hat. Nach dem Einsatz ist er weg, die freigeschaltete Stufe bleibt. Treffer mit einer Superkraft zählen nicht.</p></div>
-<div><h3>Schach</h3><p>Schach gibt es wie im normalen Schach: Nur die gewöhnlichen Züge bedrohen einen König. Superkräfte wirken auf alle anderen Figuren, nie auf Könige. Wer den König bedroht, ist rot umrandet.</p></div>
+<div><h3>Schach</h3><p>Schach gibt es wie im normalen Schach: Nur die gewöhnlichen Züge bedrohen einen König. Superkräfte wirken auf alle anderen Figuren, nie auf Könige. Retten dürfen Superkräfte ihn aber, zum Beispiel mit der Flucht. Matt ist erst, wenn auch keine Kraft mehr hilft. Nur Schutzschild und Festung wirken nicht gegen Schach. Wer den König bedroht, ist rot umrandet.</p></div>
 <div><h3>Einfache Bedienung</h3><p>Große Schrift, helle Felder für alle Figuren, die ziehen dürfen, und automatisches Vergrößern. Ungenaues Tippen wird ausgeglichen. Der Schalter steht ganz oben. Tipps vom Computer sind zusätzlich möglich und zunächst aus. Online gelten sie nur, wenn sie für die Partie erlaubt sind.</p></div></div>
 <h2>Achtzehn Superkräfte</h2><p>Grüner Umhang und ein Punkt: Kraft 1. Violett und zwei Punkte: Kraft 2. Gold und drei Punkte: Kraft 3.</p><ul id="heroes"></ul></section></main>
 <style>
@@ -122,6 +122,8 @@ const foeOf=(v,p)=>v>0&&((v>>3^p)&1)===1;
 // Schach geben nur normale Züge. FERN: frühere Partien (Regelversion 3 und 4), in denen auch Superkräfte Schach gaben.
 // Schutz: Steht ein König auf seinem Startfeld und hat weniger als drei freie Nachbarfelder, bedrohen ihn nur normale Züge.
 let FERN=false;
+// WEIT (ab Regelversion 6): Bei der Flucht darf das Feld dazwischen bedroht sein. Der Schild gilt nie einem König und bleibt, wenn die geschützte Figur stehen bleibt.
+let WEIT=true;
 const HOME=[0,1,2,3].map(k=>see(LAST,8,k));
 const caged=(b,k,p)=>k===HOME[p]&&RAY[k].filter(r=>r.length&&(!b[r[0]]||foeOf(b[r[0]],p))).length<3;
 const NOSH=[];
@@ -154,8 +156,8 @@ function powers(S,f,found,prot){const b=S.b,v0=b[f],t=ty(v0),p=pl(v0),L=lvl(v0),
  else if(t===Q){if(L===1){for(const q of KN[f])if(!b[q]||foe(q))go(q,[f,q],b[q]?[q]:[])}else if(L===2)shoot(0,8);
   else{const land=[f];for(const r of RAY[f])for(const q of r){if(b[q])break;land.push(q)}
    for(const q of land){const caps=[];for(let d=0;d<8;d++){const x=near(q,d);if(x>=0&&foe(x))caps.push(x)}if(caps.length)go(q,[f,q],caps,q===f?[f,...caps]:[q])}}}
- else if(t===K){const nb=[];for(let d=0;d<8;d++){const q=near(f,d);if(q>=0)nb.push(q)}const own=nb.filter(mate);
-  if(L===1){const seen=new Set([f,...nb]),o=[];b[f]=0;const safe=a=>{b[a]=v0;const x=attacked(b,a,p);b[a]=0;return!x};for(const a of nb)if(!b[a]&&safe(a))for(let d=0;d<8;d++){const q=near(a,d);if(q>=0&&!b[q]&&!seen.has(q)){seen.add(q);o.push([a,q])}}b[f]=v0;for(const[a,q]of o)go(q,[f,a,q],[])}
+ else if(t===K){const nb=[];for(let d=0;d<8;d++){const q=near(f,d);if(q>=0)nb.push(q)}const own=nb.filter(q=>mate(q)&&!(WEIT&&ty(b[q])===K));
+  if(L===1){const seen=new Set([f,...nb]),o=[];b[f]=0;const safe=a=>{b[a]=v0;const x=attacked(b,a,p);b[a]=0;return!x};for(const a of nb)if(!b[a]&&(WEIT||safe(a)))for(let d=0;d<8;d++){const q=near(a,d);if(q>=0&&!b[q]&&!seen.has(q)){seen.add(q);o.push([a,q])}}b[f]=v0;for(const[a,q]of o)go(q,[f,a,q],[])}
   else if(L===2){for(const q of own)go(f,[f,q],[],[q],[q])}else if(own.length)go(f,[f],[],[f,...own],own)}}
 function pseudo(S,capsOnly){const{b,s:p}=S,o=[],prot=S.sh.flat();
  const push=m=>{if(!capsOnly||m.caps.length)o.push(m)},add=(f,t,caps)=>push({f,t,w:0,path:[f,t],caps,aim:[t]});
@@ -170,7 +172,7 @@ function make(S,m){const b=S.b.slice(),v=b[m.f],p=pl(v),wall=b[m.t]===WALL;let t
  if(m.w)l=0;else if(m.caps.length){cnt=cnt.slice();const i=p*8+t;cnt[i]=Math.min(3,cnt[i]+1);l=cnt[i]} // n-ter Treffer dieser Figurenart = Kraft n
  for(const q of m.caps)b[q]=0;const pawn=t===P;if(pawn&&adv(m.t,p)>=9){t=Q;l=0}
  b[m.f]=0;b[m.t]=t|p<<3|l<<5;
- const s=p+1&3,sh=S.sh.map((a,i)=>i===s||!a.length?[]:a.filter(q=>q!==m.f));if(m.sh)sh[p]=m.sh;
+ const s=p+1&3,sh=S.sh.map((a,i)=>i===s||!a.length?[]:WEIT&&m.t===m.f?a:a.filter(q=>q!==m.f));if(m.sh)sh[p]=m.sh;
  return{b,s,h:m.caps.length||pawn||wall?0:S.h+1,cnt,sh}}
 function legal(S,capsOnly){return pseudo(S,capsOnly).filter(m=>{const b=make(S,m).b;return!attacked(b,kingAt(b,S.s),S.s)})}
 const pass=S=>{const s=S.s+1&3;return{...S,s,h:S.h+1,sh:S.sh.map((a,i)=>i===s?[]:a)}};
@@ -228,7 +230,7 @@ const BOTH={safe:(X,s)=>!attacked(X.b,kingAt(X.b,s),s),skip:S=>pass(S),extra:S=>
  grade(S){const b=S.b,k=[0,1,2,3].map(p=>kingAt(b,p)),me=S.s&1;let v=score(S),t=0;const far=(i,j)=>Math.max(Math.abs(i%W-j%W),Math.abs((i/W|0)-(j/W|0)));
   for(let i=0;i<CELLS;i++){const p=b[i],y=p&7;if(p<=0||y===K)continue;const o=p>>3&3;let w=0;if(y===P){if(far(i,k[o])<2)w=8}else{const d=Math.min(far(i,k[o+1&3]),far(i,k[o+3&3]));if(d<6)w=(6-d)*(y===Q?7:4)}t+=(o&1)===me?w:-w}return v+t},
  finish:(S,m)=>m};
-BOTH.rule=v=>{FERN=v};BOTH.now=()=>FERN;LEVELS[4].ms=3500;
+BOTH.rule=v=>{[FERN,WEIT]=v};BOTH.now=()=>[FERN,WEIT];LEVELS[4].ms=3500;
 
 </script>
 <script>
@@ -253,7 +255,7 @@ const POW=[0,
 [['Farbwechsel','Ein Schritt gerade auf ein freies Feld.','Schwupp!'],['Geist','Zieht durch eine Figur hindurch und darf dahinter schlagen. Mauern halten ihn auf.','Husch!'],['Fernschuss','Schlägt diagonal aus der Ferne und bleibt stehen.','Peng!']],
 [['Überflug','Zieht über eine Figur des eigenen Teams hinweg auf ein freies Feld.','Hopp!'],['Kanone','Schlägt gerade aus der Ferne und bleibt stehen.','Bumm!'],['Rammbock','Schlägt zwei Gegner, die in einer Linie hintereinander stehen.','Rumms!']],
 [['Springerzug','Zieht oder schlägt einmal wie ein Springer.','Hopp!'],['Laserblick','Schlägt in jede Richtung aus der Ferne und bleibt stehen.','Zapp!'],['Rundumschlag','Zieht erst auf ein freies Feld und schlägt dann alle Gegner ringsum, nur nicht den König. Sie darf auch stehen bleiben.','Wumms!']],
-[['Flucht','Zwei Schritte über sichere, freie Felder.','Hui!'],['Schutzschild','Eine Nachbarfigur des Teams kann bis zu deinem nächsten Zug nicht geschlagen werden.','Schild!'],['Festung','Alle Nachbarfiguren des Teams können bis zu deinem nächsten Zug nicht geschlagen werden.','Festung!']]];
+[['Flucht','Zwei Schritte auf einmal. Das Feld dazwischen muss frei sein, darf aber bedroht sein. Das Ziel muss sicher sein.','Hui!'],['Schutzschild','Eine Nachbarfigur des Teams, außer einem König, kann bis zu deinem nächsten Zug nicht geschlagen werden.','Schild!'],['Festung','Alle Nachbarfiguren des Teams, außer Königen, können bis zu deinem nächsten Zug nicht geschlagen werden.','Festung!']]];
 const MODES=[['net','Online 2 gegen 2'],['ai','Mit Computern'],['duo','Zu zweit am Gerät'],['four','Zu viert am Gerät']];
 const CTRL={ai:[1,0,0,0],duo:[1,1,0,0],four:[1,1,1,1]};
 let G,mode='ai',sel=-1,pow=false,pend=null,busy=false,tick=0,turnBy=0,zoom=1,seen=0;
@@ -262,8 +264,8 @@ const S=()=>G.st[G.st.length-1],over=()=>G.end??(G.end=result(S(),G.keys)||''),p
 let easy=store.get('easy')==='1',tips=store.get('tips')==='1';
 // Tipps: am Gerät eigener Schalter, online eine Einstellung der Partie
 const tipOk=()=>easy&&(mode==='net'?!!net.d?.tips:tips);
-// r = Regelversion: in 3 und 4 gaben auch Superkräfte Schach, bis 3 gab es 24 zufällige Mauern
-function begin(seed,n=0,r=RV){FERN=r===3||r===4;ALT=r<4;const s=settle(start(seed));G={r,seed,n,st:[s],mv:[],log:[],keys:[key(s)]};clear()}
+// r = Regelversion: bis 5 musste bei der Flucht auch das Feld dazwischen sicher sein, in 3 und 4 gaben auch Superkräfte Schach, bis 3 gab es 24 zufällige Mauern
+function begin(seed,n=0,r=RV){FERN=r===3||r===4;WEIT=r>5;ALT=r<4;const s=settle(start(seed));G={r,seed,n,st:[s],mv:[],log:[],keys:[key(s)]};clear()}
 function clear(){sel=-1;pow=false;pend=null;$('fx').innerHTML='';stopRun()}
 const seed0=()=>crypto.getRandomValues(new Uint32Array(1))[0]>>>1;
 function fresh(seed=seed0()){tick++;busy=false;begin(seed);seen=Date.now();saveLocal();draw();robots()}
@@ -276,7 +278,7 @@ function demo(){tick++;busy=false;begin(1);const s=S(),b=s.b,put=(x,y,v)=>b[(y+1
    state = {r: Regelversion, seed, n: Runde, start, limit: Sekunden oder 0, mv: 'Zug Zug …', up, seats: {s0…s3: {id: Geräte-Kennung | 'ai' | '', n: Name}}}
    Jedes Gerät prüft jeden Zug selbst. Die Firebase-Werte sind keine Geheimnisse; den Zugriff begrenzen die Datenbank-Regeln. */
 const FB={apiKey:'AIzaSyAmQ9RCtoF2nr4WA7wzLWCF-yOeOQMSTf8',authDomain:'megattt.firebaseapp.com',databaseURL:'https://megattt-default-rtdb.europe-west1.firebasedatabase.app',projectId:'megattt',appId:'1:274485899964:web:116f28f9e06bc457ae16b9'};
-const SDK='https://www.gstatic.com/firebasejs/10.12.2/firebase-',RV=5, // Partien mit Regelversion 2 bis 4 laufen mit ihren alten Regeln weiter
+const SDK='https://www.gstatic.com/firebasejs/10.12.2/firebase-',RV=6, // Partien mit Regelversion 2 bis 5 laufen mit ihren alten Regeln weiter
  ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let db,ready=null,me=store.get('me'),net={id:null,d:null,ref:null,cb:null,note:'',said:'',try:0,menu:false,on:true,was:null,bad:false};
 const rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))];
@@ -388,6 +390,8 @@ const mine=()=>{if(over()||busy)return false;if(G.demo)return S().s===0;return m
 const view=()=>((mode==='net'?Math.max(0,mySeat()):0)+turnBy)%4;
 const moves=()=>G.lg&&G.lgs===S()?G.lg:(G.lgs=S(),G.lg=over()?[]:legal(S()));
 // Einfache Bedienung zeigt normale Züge und Superkraft gemeinsam
+// Im Schach kann diese Figur nur noch mit ihrer Superkraft retten: Kraft gleich auswählen
+const only=q=>{if(easy||!mine()||!inCheck(S()))return false;const l=moves().filter(m=>m.f===q);return l.length>0&&l.every(m=>m.w)};
 const fits=(m,q)=>m.f===sel&&m.aim.includes(q)&&(easy&&!pow||!!m.w===pow);
 const cell=()=>$('wrap').clientWidth/W;
 function draw(){const s=S(),b=s.b,end=over(),my=mine(),k=view(),all=my?moves():[],ms=all.filter(m=>m.f===sel),last=G.mv[G.mv.length-1],prot=s.sh.flat(),chk=[0,1,2,3].map(p=>inCheck(s,p)?kingAt(b,p):-1),foc=document.activeElement?.dataset?.i,warn=!end&&!G.demo&&inCheck(s),thr=warn?threats(b,s.s):[];let h='';
@@ -416,7 +420,7 @@ function play(m){const v=S().b[m.f];commit(m);clear();if(easy)zoomTo(1,.5,.5);fx
 function robots(){if(mode==='net')return netRobots();if(G.demo||over()||ctrl(S().s))return;busy=true;draw();const id=++tick;Promise.all([mind(S(),LV,G.keys),sleep(450+runMs)]).then(([m])=>{if(id!==tick)return;busy=false;if(m)play(m)})}
 function tap(q){const hit=mine()?moves().find(m=>fits(m,q)):null;
  if(hit){if(easy){pend=hit;return draw()}if(cell()<34&&pend!==hit){pend=hit;return draw()}return play(hit)}
- pend=null;if(S().b[q]>0&&!(q===sel&&!pow))sel=q;else sel=-1;pow=false;draw();if(easy)frame()}
+ pend=null;if(S().b[q]>0&&!(q===sel&&(!pow||only(q))))sel=q;else sel=-1;pow=sel>=0&&only(sel);draw();if(easy)frame()}
 // Einfache Bedienung: Ein Tippen daneben zählt für die nächste sinnvolle Figur oder das nächste Ziel
 $('board').onclick=e=>{if(busy)return;const b=e.target.closest('.sq');if(easy&&mine()){const w=$('board').getBoundingClientRect(),c=w.width/W,at=runAt(),ok=new Set();for(const m of moves()){if(sel<0||!pend)ok.add(m.f);if(m.f===sel)m.aim.forEach(q=>ok.add(q))}
   let bq=-1,bd=1.7;for(const q of ok){const[x,y]=at(q),d=Math.hypot((e.clientX-w.left)/c-x-.5,(e.clientY-w.top)/c-y-.5)-(q!==sel&&sel>=0&&moves().some(m=>fits(m,q))?.25:0);if(d<bd){bd=d;bq=q}}
