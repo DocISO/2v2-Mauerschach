@@ -72,7 +72,7 @@ header{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline}header p{co
 <div><h3>Bauern</h3><p>Nach acht Feldern nach vorn wird der Bauer zur Dame. Rochade und En passant gibt es nicht. Wer gar nicht ziehen kann, setzt aus.</p></div>
 <div><h3>Superkräfte freischalten</h3><p>Jeder Spieler sammelt für sich. Schlägt ein Turm, bekommt er Kraft 1. Der nächste Treffer eines Turms bringt Kraft 2, ab dem dritten gibt es Kraft 3. So zählt jede Figurenart einzeln.</p></div>
 <div><h3>Superkräfte einsetzen</h3><p>Den Umhang trägt die Figur, die geschlagen hat. Nach dem Einsatz ist er weg, die freigeschaltete Stufe bleibt. Treffer mit einer Superkraft zählen nicht.</p></div>
-<div><h3>Schach durch Superkräfte</h3><p>Superkräfte bedrohen auch Könige, etwa der Läufer als Geist durch eine Figur hindurch. Geschützt ist ein König, der noch auf seinem Startfeld steht und weniger als drei freie Nachbarfelder hat. Wer ihn bedroht, ist rot umrandet.</p></div>
+<div><h3>Schach</h3><p>Schach gibt es wie im normalen Schach: Nur die gewöhnlichen Züge bedrohen einen König. Superkräfte wirken auf alle anderen Figuren, nie auf Könige. Wer den König bedroht, ist rot umrandet.</p></div>
 <div><h3>Einfache Bedienung</h3><p>Große Schrift, helle Felder für alle Figuren, die ziehen dürfen, und automatisches Vergrößern. Ungenaues Tippen wird ausgeglichen. Der Schalter steht ganz oben. Tipps vom Computer sind zusätzlich möglich und zunächst aus. Online gelten sie nur, wenn sie für die Partie erlaubt sind.</p></div></div>
 <h2>Achtzehn Superkräfte</h2><p>Grüner Umhang und ein Punkt: Kraft 1. Violett und zwei Punkte: Kraft 2. Gold und drei Punkte: Kraft 3.</p><ul id="heroes"></ul></section></main>
 <style>
@@ -119,9 +119,9 @@ function start(seed){const b=new Int8Array(CELLS);for(let s=0;s<CELLS;s++)if(!in
  else while(n<6){const y=3+(r()*(W-6)|0),x=3+(r()*(W-6)|0);if(b[y*W+x])continue;for(let k=0;k<4;k++)b[see(y,x,k)]=WALL;n++}
  return{b,s:0,h:0,cnt:new Int8Array(32),sh:[[],[],[],[]]}}
 const foeOf=(v,p)=>v>0&&((v>>3^p)&1)===1;
-// Superkräfte dürfen Schach geben (FERN; Partien mit alter Regelversion laufen ohne).
+// Schach geben nur normale Züge. FERN: frühere Partien (Regelversion 3 und 4), in denen auch Superkräfte Schach gaben.
 // Schutz: Steht ein König auf seinem Startfeld und hat weniger als drei freie Nachbarfelder, bedrohen ihn nur normale Züge.
-let FERN=true;
+let FERN=false;
 const HOME=[0,1,2,3].map(k=>see(LAST,8,k));
 const caged=(b,k,p)=>k===HOME[p]&&RAY[k].filter(r=>r.length&&(!b[r[0]]||foeOf(b[r[0]],p))).length<3;
 const NOSH=[];
@@ -252,7 +252,7 @@ const POW=[0,
 [['Doppelsprung','Zwei Sprünge hintereinander, ohne zu schlagen.','Hopp!'],['Überfall','Schlägt und springt sofort zurück auf sein Feld.','Zack!'],['Dreifachsprung','Bis zu drei Sprünge. Beim ersten Treffer ist Schluss.','Hopp!']],
 [['Farbwechsel','Ein Schritt gerade auf ein freies Feld.','Schwupp!'],['Geist','Zieht durch eine Figur hindurch und darf dahinter schlagen. Mauern halten ihn auf.','Husch!'],['Fernschuss','Schlägt diagonal aus der Ferne und bleibt stehen.','Peng!']],
 [['Überflug','Zieht über eine Figur des eigenen Teams hinweg auf ein freies Feld.','Hopp!'],['Kanone','Schlägt gerade aus der Ferne und bleibt stehen.','Bumm!'],['Rammbock','Schlägt zwei Gegner, die in einer Linie hintereinander stehen.','Rumms!']],
-[['Springerzug','Zieht oder schlägt einmal wie ein Springer.','Hopp!'],['Laserblick','Schlägt in jede Richtung aus der Ferne und bleibt stehen.','Zapp!'],['Rundumschlag','Zieht erst auf ein freies Feld und schlägt dann alle Gegner ringsum. Sie darf auch stehen bleiben.','Wumms!']],
+[['Springerzug','Zieht oder schlägt einmal wie ein Springer.','Hopp!'],['Laserblick','Schlägt in jede Richtung aus der Ferne und bleibt stehen.','Zapp!'],['Rundumschlag','Zieht erst auf ein freies Feld und schlägt dann alle Gegner ringsum, nur nicht den König. Sie darf auch stehen bleiben.','Wumms!']],
 [['Flucht','Zwei Schritte über sichere, freie Felder.','Hui!'],['Schutzschild','Eine Nachbarfigur des Teams kann bis zu deinem nächsten Zug nicht geschlagen werden.','Schild!'],['Festung','Alle Nachbarfiguren des Teams können bis zu deinem nächsten Zug nicht geschlagen werden.','Festung!']]];
 const MODES=[['net','Online 2 gegen 2'],['ai','Mit Computern'],['duo','Zu zweit am Gerät'],['four','Zu viert am Gerät']];
 const CTRL={ai:[1,0,0,0],duo:[1,1,0,0],four:[1,1,1,1]};
@@ -262,8 +262,8 @@ const S=()=>G.st[G.st.length-1],over=()=>G.end??(G.end=result(S(),G.keys)||''),p
 let easy=store.get('easy')==='1',tips=store.get('tips')==='1';
 // Tipps: am Gerät eigener Schalter, online eine Einstellung der Partie
 const tipOk=()=>easy&&(mode==='net'?!!net.d?.tips:tips);
-// r = Regelversion: 2 ohne Schach durch Superkräfte, bis 3 mit 24 zufälligen Mauern
-function begin(seed,n=0,r=RV){FERN=r>2;ALT=r<4;const s=settle(start(seed));G={r,seed,n,st:[s],mv:[],log:[],keys:[key(s)]};clear()}
+// r = Regelversion: in 3 und 4 gaben auch Superkräfte Schach, bis 3 gab es 24 zufällige Mauern
+function begin(seed,n=0,r=RV){FERN=r===3||r===4;ALT=r<4;const s=settle(start(seed));G={r,seed,n,st:[s],mv:[],log:[],keys:[key(s)]};clear()}
 function clear(){sel=-1;pow=false;pend=null;$('fx').innerHTML='';stopRun()}
 const seed0=()=>crypto.getRandomValues(new Uint32Array(1))[0]>>>1;
 function fresh(seed=seed0()){tick++;busy=false;begin(seed);seen=Date.now();saveLocal();draw();robots()}
@@ -276,7 +276,7 @@ function demo(){tick++;busy=false;begin(1);const s=S(),b=s.b,put=(x,y,v)=>b[(y+1
    state = {r: Regelversion, seed, n: Runde, start, limit: Sekunden oder 0, mv: 'Zug Zug …', up, seats: {s0…s3: {id: Geräte-Kennung | 'ai' | '', n: Name}}}
    Jedes Gerät prüft jeden Zug selbst. Die Firebase-Werte sind keine Geheimnisse; den Zugriff begrenzen die Datenbank-Regeln. */
 const FB={apiKey:'AIzaSyAmQ9RCtoF2nr4WA7wzLWCF-yOeOQMSTf8',authDomain:'megattt.firebaseapp.com',databaseURL:'https://megattt-default-rtdb.europe-west1.firebasedatabase.app',projectId:'megattt',appId:'1:274485899964:web:116f28f9e06bc457ae16b9'};
-const SDK='https://www.gstatic.com/firebasejs/10.12.2/firebase-',RV=4, // Partien mit Regelversion 2 und 3 laufen mit ihren alten Regeln weiter
+const SDK='https://www.gstatic.com/firebasejs/10.12.2/firebase-',RV=5, // Partien mit Regelversion 2 bis 4 laufen mit ihren alten Regeln weiter
  ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 let db,ready=null,me=store.get('me'),net={id:null,d:null,ref:null,cb:null,note:'',said:'',try:0,menu:false,on:true,was:null,bad:false};
 const rnd=n=>[...crypto.getRandomValues(new Uint8Array(n))];
