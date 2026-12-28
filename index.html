@@ -445,7 +445,7 @@ function setMode(m){const was=mode;tick++;busy=false;mode=m;turnBy=0;store.set('
 $('heroes').innerHTML=[1,2,3,4,5,6].map(t=>`<li><h3>${NAME[t]}</h3>${POW[t].map(([n,x],i)=>`<div class="tip">${piece(t|(i+1)<<5)}<div><strong>${i+1} ${n}</strong><br>${x}</div></div>`).join('')}</li>`).join('');
 setInterval(()=>{const c=$('clock');if(mode!=='net'||!net.d?.start||over()){c.textContent='';return}const s=Math.floor((Date.now()-seen)/1000),L=net.d.limit;c.textContent=L&&s<L?`noch ${L-s} s`:s>=wait()?'Zeit abgelaufen':'';const now=mine();if(now!==net.was){net.was=now;draw()}},1000);
 {const c=clean(location.hash.slice(1)),m=store.get('mode');if(c.length===5||m==='net'){mode='net';begin(1);draw();online()}
- else{let d;try{d=JSON.parse(store.get('local'))}catch{}if(d&&CTRL[d.mode]){mode=d.mode;begin(d.seed,0,d.r||2);for(const x of d.mv){const m=over()?null:dec(S(),x);if(!m)break;commit(m)}draw();robots()}else fresh()}}
+ else{let d;try{d=JSON.parse(store.get('local'))}catch{}if(d&&CTRL[d.mode]&&!d.mv.length&&d.r!==RV){mode=d.mode;lobby();fresh()}else if(d&&CTRL[d.mode]){mode=d.mode;begin(d.seed,0,d.r||2);for(const x of d.mv){const m=over()?null:dec(S(),x);if(!m)break;commit(m)}draw();robots()}else fresh()}}
 }
 
 </script></body></html>
